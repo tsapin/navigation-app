@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -223,6 +224,7 @@ fun SpeedoApp(tracker: SpeedTracker, prefs: AppPrefs, onClose: () -> Unit) {
                     trip = trip,
                     speedMps = speedMps,
                     unit = unit,
+                    onReset = { tracker.resetTrip() },
                 )
                 2 -> SettingsScreen(
                     unit = unit,
@@ -356,7 +358,8 @@ private fun SpeedScreen(
 
 /** Trip tab: only numbers. Speed now, and distance and time since the app was started. */
 @Composable
-private fun TripScreen(trip: Trip, speedMps: Double?, unit: SpeedUnit) {
+private fun TripScreen(trip: Trip, speedMps: Double?, unit: SpeedUnit, onReset: () -> Unit) {
+    var showConfirm by remember { mutableStateOf(false) }
     // Ticks once a second so the elapsed time keeps moving.
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -387,6 +390,27 @@ private fun TripScreen(trip: Trip, speedMps: Double?, unit: SpeedUnit) {
             "Time ${formatDuration(elapsedMs)}",
             style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground,
+        )
+        Button(
+            onClick = { showConfirm = true },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text("Reset trip", style = TextStyle(fontSize = 18.sp)) }
+    }
+
+    if (showConfirm) {
+        AlertDialog(
+            onDismissRequest = { showConfirm = false },
+            title = { Text("Reset trip?") },
+            text = { Text("Distance, top speed and time will start again from zero.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onReset()
+                    showConfirm = false
+                }) { Text("Reset") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirm = false }) { Text("Cancel") }
+            },
         )
     }
 }
