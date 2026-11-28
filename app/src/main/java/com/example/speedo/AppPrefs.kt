@@ -34,8 +34,9 @@ class AppPrefs(context: Context) {
 
     /** GPS reporting interval in milliseconds. Default 1000 (1 per second). */
     fun gpsIntervalMs(): Long = sp.getLong("gpsIntervalMs", SpeedTracker.DEFAULT_INTERVAL_MS)
+        .coerceIn(SpeedTracker.MIN_INTERVAL_MS, SpeedTracker.MAX_INTERVAL_MS)
 
     fun setGpsIntervalMs(ms: Long) {
-        sp.edit().putLong("gpsIntervalMs", ms).apply()
+        sp.edit().putLong("gpsIntervalMs", ms.coerceIn(SpeedTracker.MIN_INTERVAL_MS, SpeedTracker.MAX_INTERVAL_MS)).apply()
     }
 }

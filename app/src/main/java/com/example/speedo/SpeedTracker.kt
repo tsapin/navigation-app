@@ -26,6 +26,8 @@ data class Trip(
 class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_MS) {
     companion object {
         const val DEFAULT_INTERVAL_MS = 1000L
+        const val MIN_INTERVAL_MS = 500L
+        const val MAX_INTERVAL_MS = 5000L
         /** Ignore fixes less accurate than this for speed and distance. */
         private const val MAX_ACCURACY_M = 25f
     }
@@ -34,7 +36,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var lastLocation: Location? = null
     private var running = false
-    private var intervalMs = initialIntervalMs
+    private var intervalMs = initialIntervalMs.coerceIn(MIN_INTERVAL_MS, MAX_INTERVAL_MS)
 
     private val _speedMps = MutableStateFlow<Double?>(null)
     /** Current speed in m/s, or null when there is no GPS fix. */
@@ -68,8 +70,9 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
 
     /** Changes how often GPS reports. Takes effect immediately if GPS is running. */
     fun setIntervalMs(ms: Long) {
-        if (ms == intervalMs) return
-        intervalMs = ms
+        val clamped = ms.coerceIn(MIN_INTERVAL_MS, MAX_INTERVAL_MS)
+        if (clamped == intervalMs) return
+        intervalMs = clamped
         if (running) {
             locationManager.removeUpdates(listener)
             running = requestUpdates()
@@ -91,6 +94,8 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         running = false
         locationManager.removeUpdates(listener)
         _speedMps.value = null
+        // Forget the last fix so a restart does not count the gap as distance.
+        lastLocation = null
     }
 
     @SuppressLint("MissingPermission")

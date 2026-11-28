@@ -3,6 +3,7 @@ package com.example.speedo
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -132,6 +133,16 @@ private val NAV_TABS = listOf(
     NavTab("Settings", Icons.Filled.Settings),
 )
 
+/** Walks up ContextWrapper layers to the hosting Activity; null if there is none. */
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
 private fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
@@ -139,7 +150,7 @@ private fun hasLocationPermission(context: Context): Boolean =
 @Composable
 fun SpeedoApp(tracker: SpeedTracker, prefs: AppPrefs, onClose: () -> Unit) {
     val context = LocalContext.current
-    val activity = context as Activity
+    val activity = context.findActivity()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var granted by remember { mutableStateOf(hasLocationPermission(context)) }
@@ -180,11 +191,11 @@ fun SpeedoApp(tracker: SpeedTracker, prefs: AppPrefs, onClose: () -> Unit) {
         }
     }
 
-    DisposableEffect(keepOn) {
-        val window = activity.window
-        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    DisposableEffect(keepOn, activity) {
+        val window = activity?.window
+        if (keepOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
     // Back: go to Speed tab first, then close the app.
