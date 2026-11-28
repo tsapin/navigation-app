@@ -9,7 +9,6 @@ import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /** Distance and top speed since the app was started (or since the last reset). */
 data class Trip(
@@ -19,22 +18,21 @@ data class Trip(
 )
 
 /**
- * Reads GPS speed directly from the phone's GNSS receiver through the platform
- * LocationManager. No third-party or Google Play Services library is used.
- * Only numbers are kept: no positions or route are stored.
+ * Reads GPS speed from the phone's GNSS receiver through the platform LocationManager.
+ * No third-party or Google Play Services library is used. Only numbers are kept:
+ * no positions or route are stored. The trip maths lives in [TripCalculator].
  */
 class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_MS) {
     companion object {
         const val DEFAULT_INTERVAL_MS = 1000L
         const val MIN_INTERVAL_MS = 500L
         const val MAX_INTERVAL_MS = 5000L
-        /** Ignore fixes less accurate than this for speed and distance. */
-        private const val MAX_ACCURACY_M = 25f
     }
 
     private val locationManager =
         context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    private var lastLocation: Location? = null
+    private val calculator = TripCalculator()
+    private var last: Fix? = null
     private var running = false
     private var intervalMs = initialIntervalMs.coerceIn(MIN_INTERVAL_MS, MAX_INTERVAL_MS)
 
@@ -48,24 +46,16 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     private val listener = LocationListener { loc -> handle(loc) }
 
     private fun handle(loc: Location) {
-        val raw = if (loc.hasSpeed()) loc.speed.toDouble() else 0.0
-        // Below ~1 km/h is GPS jitter while standing still.
-        val speed = if (raw < 0.28) 0.0 else raw
-        _speedMps.value = speed
-
-        var addedM = 0.0
-        val accurate = !loc.hasAccuracy() || loc.accuracy <= MAX_ACCURACY_M
-        if (accurate) {
-            val prev = lastLocation
-            if (prev != null && speed > 0.0) {
-                val d = prev.distanceTo(loc).toDouble()
-                if (d >= 2.0) addedM = d
-            }
-            lastLocation = loc
-        }
-        _trip.update { t ->
-            t.copy(maxMps = maxOf(t.maxMps, speed), distanceM = t.distanceM + addedM)
-        }
+        val fix = Fix(
+            lat = loc.latitude,
+            lon = loc.longitude,
+            speedMps = if (loc.hasSpeed()) loc.speed.toDouble() else null,
+            accuracyM = if (loc.hasAccuracy()) loc.accuracy else null,
+        )
+        val update = calculator.apply(_trip.value, last, fix)
+        last = update.last
+        _speedMps.value = update.speedMps
+        _trip.value = update.trip
     }
 
     /** Changes how often GPS reports. Takes effect immediately if GPS is running. */
@@ -95,7 +85,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         locationManager.removeUpdates(listener)
         _speedMps.value = null
         // Forget the last fix so a restart does not count the gap as distance.
-        lastLocation = null
+        last = null
     }
 
     @SuppressLint("MissingPermission")
@@ -118,6 +108,6 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
 
     fun resetTrip() {
         _trip.value = Trip()
-        lastLocation = null
+        last = null
     }
 }
