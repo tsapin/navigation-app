@@ -30,6 +30,7 @@ internal fun SpeedScreen(
     speedMps: Double?,
     unit: SpeedUnit,
     granted: Boolean,
+    permanentlyDenied: Boolean = false,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -50,8 +51,18 @@ internal fun SpeedScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onRequestPermission) { Text("Allow location") }
-                TextButton(onClick = onOpenAppSettings) { Text("Open app settings") }
+                if (permanentlyDenied) {
+                    Text(
+                        "Location was turned off for this app. Turn it on in app settings.",
+                        style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = onOpenAppSettings) { Text("Open app settings") }
+                } else {
+                    Button(onClick = onRequestPermission) { Text("Allow location") }
+                    TextButton(onClick = onOpenAppSettings) { Text("Open app settings") }
+                }
             } else {
                 Text(
                     text = speedText,

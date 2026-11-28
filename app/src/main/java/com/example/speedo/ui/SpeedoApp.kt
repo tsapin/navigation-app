@@ -61,9 +61,18 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var granted by remember { mutableStateOf(hasLocationPermission(context)) }
+    var permanentlyDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { result -> granted = result.values.any { it } }
+    ) { result ->
+        granted = result.values.any { it }
+        // After "Don't ask again", Android stops showing the prompt. Send the user to settings instead.
+        if (!granted) {
+            permanentlyDenied = activity?.shouldShowRequestPermissionRationale(
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == false
+        }
+    }
 
     val unit by vm.unit.collectAsStateWithLifecycle()
     val keepOn by vm.keepOn.collectAsStateWithLifecycle()
@@ -133,6 +142,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     speedMps = speedMps,
                     unit = unit,
                     granted = granted,
+                    permanentlyDenied = permanentlyDenied,
                     onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
                     onOpenAppSettings = { openAppSettings(context) },
                 )

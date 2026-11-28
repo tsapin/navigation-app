@@ -74,6 +74,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
     // Declares the activity that Compose UI tests need. It is kept non-exported by the
     // debug manifest overlay (src/debug/AndroidManifest.xml), so other apps cannot reach it.
     debugImplementation("androidx.compose.ui:ui-test-manifest")
