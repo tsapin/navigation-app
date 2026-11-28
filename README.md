@@ -30,6 +30,19 @@ A simple Android app that shows your phone's current speed in large numbers, usi
 
 The debug APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
 
+## Test and verify
+
+```powershell
+.\gradlew.bat check lintDebug
+```
+
+- **Unit tests** cover the trip maths and unit conversions.
+- **Compose UI tests** run on the JVM with Robolectric; no phone or emulator needed.
+- **Manifest security check** fails the build if the merged manifest gains a permission
+  other than precise location, a forbidden permission (such as INTERNET), or an exported
+  component other than the launcher. It runs as part of `check`.
+- **Lint** runs on the debug build.
+
 ## Install on a phone
 
 1. Copy the APK to the phone (USB, Google Drive, or any file share).

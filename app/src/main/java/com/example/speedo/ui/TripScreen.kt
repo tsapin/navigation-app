@@ -52,7 +52,7 @@ internal fun TripScreen(trip: Trip, speedMps: Double?, unit: SpeedUnit, onReset:
         BigStat(
             label = "Distance since start",
             value = formatDistance(trip.distanceM, unit),
-            unitLabel = distanceUnitLabel(unit),
+            unitLabel = unit.distanceLabel,
             modifier = Modifier.weight(1f),
         )
         BigStat(

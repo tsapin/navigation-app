@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class Trip(
     val maxMps: Double = 0.0,
     val distanceM: Double = 0.0,
-    val startMs: Long = System.currentTimeMillis(),
+    /** Wall-clock start of the trip, in epoch milliseconds. */
+    val startMs: Long = 0L,
 )
 
 /**
@@ -29,8 +30,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         const val MAX_INTERVAL_MS = 5000L
     }
 
-    private val locationManager =
-        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    private val locationManager = context.getSystemService(LocationManager::class.java)
     private val calculator = TripCalculator()
     private var last: Fix? = null
     private var running = false
@@ -40,7 +40,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     /** Current speed in m/s, or null when there is no GPS fix. */
     val speedMps: StateFlow<Double?> = _speedMps.asStateFlow()
 
-    private val _trip = MutableStateFlow(Trip())
+    private val _trip = MutableStateFlow(Trip(startMs = System.currentTimeMillis()))
     val trip: StateFlow<Trip> = _trip.asStateFlow()
 
     private val listener = LocationListener { loc -> handle(loc) }
@@ -107,7 +107,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     }
 
     fun resetTrip() {
-        _trip.value = Trip()
+        _trip.value = Trip(startMs = System.currentTimeMillis())
         last = null
     }
 }

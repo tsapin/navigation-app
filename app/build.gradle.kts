@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,7 +10,7 @@ plugins {
 
 android {
     namespace = "com.example.speedo"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.speedo"
@@ -27,6 +31,10 @@ android {
         disable += "CoarseFineLocation"
         abortOnError = true
         warningsAsErrors = false
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     compileOptions {
@@ -58,10 +66,91 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    // Declares the activity that Compose UI tests need. It is kept non-exported by the
+    // debug manifest overlay (src/debug/AndroidManifest.xml), so other apps cannot reach it.
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// The Compose UI tests need the debug-only test activity, so they run only for debug.
+// Release unit tests would have nothing extra to check (the same code is tested in debug).
+tasks.matching { it.name == "testReleaseUnitTest" }.configureEach { enabled = false }
+
+// ---------------------------------------------------------------------------
+// Security gate: fails the build if the merged manifest asks for anything new.
+// Runs as part of `check`, so a dependency that adds a permission or an
+// exported component is caught before an APK is shipped.
+// ---------------------------------------------------------------------------
+
+/** Permissions the app is allowed to request, after library manifests are merged. */
+val allowedPermissions = setOf(
+    "android.permission.ACCESS_FINE_LOCATION",
+    // Added automatically by AGP to protect the app's own dynamic receivers.
+    "com.example.speedo.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+)
+
+/** Components allowed to be exported (reachable by other apps). Only the launcher. */
+val allowedExportedComponents = setOf("com.example.speedo.MainActivity")
+
+/** Permissions that must never appear, even if a library tries to add them. */
+val forbiddenPermissions = setOf(
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.ACCESS_BACKGROUND_LOCATION",
+    "android.permission.READ_CONTACTS",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+)
+
+fun verifyManifest(manifestFile: File) {
+        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+        val doc = factory.newDocumentBuilder().parse(manifestFile)
+        val android = "http://schemas.android.com/apk/res/android"
+        val problems = mutableListOf<String>()
+
+        val requested = doc.getElementsByTagName("uses-permission")
+        for (i in 0 until requested.length) {
+            val name = (requested.item(i) as org.w3c.dom.Element).getAttributeNS(android, "name")
+            if (name in forbiddenPermissions) problems += "forbidden permission: $name"
+            if (name !in allowedPermissions) problems += "unexpected permission: $name"
+        }
+
+        val components = listOf("activity", "receiver", "service", "provider")
+        for (tag in components) {
+            val nodes = doc.getElementsByTagName(tag)
+            for (i in 0 until nodes.length) {
+                val el = nodes.item(i) as org.w3c.dom.Element
+                val name = el.getAttributeNS(android, "name")
+                val exported = el.getAttributeNS(android, "exported") == "true"
+                if (exported && name !in allowedExportedComponents) {
+                    problems += "exported $tag: $name"
+                }
+            }
+        }
+
+        if (problems.isNotEmpty()) {
+            throw GradleException("Manifest security check failed:\n  " + problems.joinToString("\n  "))
+        }
+        println("Manifest security check passed (${requested.length} permission(s)).")
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        val taskName = "verify${variant.name.replaceFirstChar { it.uppercase() }}ManifestPermissions"
+        val verifyTask = tasks.register(taskName) {
+            inputs.file(manifest)
+            doLast { verifyManifest(manifest.get().asFile) }
+        }
+        tasks.named("check") { dependsOn(verifyTask) }
+    }
 }

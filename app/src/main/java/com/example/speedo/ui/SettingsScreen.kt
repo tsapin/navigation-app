@@ -20,7 +20,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.speedo.SpeedTracker
 import com.example.speedo.SpeedUnit
 
 /** GPS reporting rate choices, in milliseconds. Default is 1 s. */

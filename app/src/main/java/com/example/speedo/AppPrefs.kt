@@ -2,41 +2,38 @@ package com.example.speedo
 
 import android.content.Context
 
-enum class SpeedUnit(val label: String, private val mpsFactor: Double) {
-    KMH("km/h", 3.6),
-    MPH("mph", 2.2369362921),
-    // 1 knot = 1.852 km/h exactly, so 1 m/s = 3.6 / 1.852 knots.
-    KNOTS("knots", 3.6 / 1.852);
-
-    fun convert(metersPerSecond: Double): Double = metersPerSecond * mpsFactor
-}
-
-/** Small per-device settings store (survives app restarts). */
+/** Small per-device settings store. Holds only unit and GPS-rate settings, never location data. */
 class AppPrefs(context: Context) {
-    private val sp = context.getSharedPreferences("speedo", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
-    fun unit(): SpeedUnit =
-        try {
-            SpeedUnit.valueOf(sp.getString("unit", SpeedUnit.KMH.name) ?: SpeedUnit.KMH.name)
-        } catch (_: IllegalArgumentException) {
-            SpeedUnit.KMH
-        }
+    fun unit(): SpeedUnit {
+        val stored = sp.getString(KEY_UNIT, null) ?: return SpeedUnit.KMH
+        return SpeedUnit.entries.firstOrNull { it.name == stored } ?: SpeedUnit.KMH
+    }
 
     fun setUnit(unit: SpeedUnit) {
-        sp.edit().putString("unit", unit.name).apply()
+        sp.edit().putString(KEY_UNIT, unit.name).apply()
     }
 
-    fun keepScreenOn(): Boolean = sp.getBoolean("keepOn", true)
+    fun keepScreenOn(): Boolean = sp.getBoolean(KEY_KEEP_ON, true)
 
     fun setKeepScreenOn(value: Boolean) {
-        sp.edit().putBoolean("keepOn", value).apply()
+        sp.edit().putBoolean(KEY_KEEP_ON, value).apply()
     }
 
-    /** GPS reporting interval in milliseconds. Default 1000 (1 per second). */
-    fun gpsIntervalMs(): Long = sp.getLong("gpsIntervalMs", SpeedTracker.DEFAULT_INTERVAL_MS)
+    /** GPS reporting interval in milliseconds, always within the allowed range. */
+    fun gpsIntervalMs(): Long = sp.getLong(KEY_INTERVAL_MS, SpeedTracker.DEFAULT_INTERVAL_MS)
         .coerceIn(SpeedTracker.MIN_INTERVAL_MS, SpeedTracker.MAX_INTERVAL_MS)
 
     fun setGpsIntervalMs(ms: Long) {
-        sp.edit().putLong("gpsIntervalMs", ms.coerceIn(SpeedTracker.MIN_INTERVAL_MS, SpeedTracker.MAX_INTERVAL_MS)).apply()
+        val clamped = ms.coerceIn(SpeedTracker.MIN_INTERVAL_MS, SpeedTracker.MAX_INTERVAL_MS)
+        sp.edit().putLong(KEY_INTERVAL_MS, clamped).apply()
+    }
+
+    private companion object {
+        const val FILE_NAME = "speedo"
+        const val KEY_UNIT = "unit"
+        const val KEY_KEEP_ON = "keepOn"
+        const val KEY_INTERVAL_MS = "gpsIntervalMs"
     }
 }

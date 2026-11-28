@@ -1,7 +1,6 @@
 package com.example.speedo
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,6 +92,5 @@ class TripCalculatorTest {
         val a = Fix(0.0, 0.0, null, null)
         val b = Fix(0.0, 1.0, null, null)
         assertEquals(111_195.0, TripCalculator.distanceM(a, b), 50.0)
-        assertNull(a.speedMps)
     }
 }
