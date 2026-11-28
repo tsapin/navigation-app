@@ -1,0 +1,170 @@
+package com.example.speedo.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.speedo.SpeedoViewModel
+
+private val LOCATION_PERMISSIONS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+
+private data class NavTab(val label: String, val icon: ImageVector)
+
+private val NAV_TABS = listOf(
+    NavTab("Speed", Icons.Filled.Speed),
+    NavTab("Trip", Icons.Filled.LocationOn),
+    NavTab("Settings", Icons.Filled.Settings),
+)
+
+/** Root screen: permission, GPS lifecycle, keep-screen-on, back handling, and navigation. */
+@Composable
+internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
+    val context = LocalContext.current
+    val activity = context.findActivity()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var granted by remember { mutableStateOf(hasLocationPermission(context)) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result -> granted = result.values.any { it } }
+
+    val unit by vm.unit.collectAsStateWithLifecycle()
+    val keepOn by vm.keepOn.collectAsStateWithLifecycle()
+    val intervalMs by vm.intervalMs.collectAsStateWithLifecycle()
+    val speedMps by vm.tracker.speedMps.collectAsStateWithLifecycle()
+    val trip by vm.tracker.trip.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+
+    // Ask once on first launch.
+    LaunchedEffect(Unit) {
+        if (!granted) permissionLauncher.launch(LOCATION_PERMISSIONS)
+    }
+
+    // GPS runs only while the app is visible; it stops when hidden or closed.
+    DisposableEffect(granted, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (granted) vm.startGps()
+                Lifecycle.Event.ON_STOP -> vm.stopGps()
+                Lifecycle.Event.ON_RESUME -> granted = hasLocationPermission(context)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (granted && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            vm.startGps()
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            vm.stopGps()
+        }
+    }
+
+    DisposableEffect(keepOn, activity) {
+        val window = activity?.window
+        if (keepOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    // Back: go to the Speed tab first, then close the app.
+    BackHandler {
+        if (tab != 0) tab = 0 else onClose()
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // Insets are handled by the top bar and the navigation bar themselves.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { TopBar(gpsFix = speedMps != null, onClose = onClose) },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NAV_TABS.forEachIndexed { index, navTab ->
+                    NavigationBarItem(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        icon = { Icon(navTab.icon, contentDescription = navTab.label) },
+                        label = { Text(navTab.label) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (tab) {
+                0 -> SpeedScreen(
+                    speedMps = speedMps,
+                    unit = unit,
+                    granted = granted,
+                    onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
+                    onOpenAppSettings = { openAppSettings(context) },
+                )
+                1 -> TripScreen(
+                    trip = trip,
+                    speedMps = speedMps,
+                    unit = unit,
+                    onReset = vm::resetTrip,
+                )
+                2 -> SettingsScreen(
+                    unit = unit,
+                    onUnitChange = vm::setUnit,
+                    keepOn = keepOn,
+                    onKeepOnChange = vm::setKeepOn,
+                    intervalMs = intervalMs,
+                    onIntervalChange = vm::setIntervalMs,
+                )
+            }
+        }
+    }
+}
+
+private fun hasLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+
+/** Walks up ContextWrapper layers to the hosting Activity; null if there is none. */
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}

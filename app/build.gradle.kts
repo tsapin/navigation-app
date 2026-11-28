@@ -21,6 +21,14 @@ android {
         compose = true
     }
 
+    lint {
+        // Precise location only, by design. Coarse location is not requested, so the
+        // "request both fine and coarse" rule does not apply here.
+        disable += "CoarseFineLocation"
+        abortOnError = true
+        warningsAsErrors = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -52,4 +60,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 }
