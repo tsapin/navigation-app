@@ -1,0 +1,15 @@
+# Build output and local machine files
+build/
+app/build/
+.gradle/
+.idea/
+*.iml
+local.properties
+
+# Signing keys and passwords must never be committed
+*.jks
+*.keystore
+keystore.properties
+
+# Built APKs are shipped separately, not stored in git
+*.apk
