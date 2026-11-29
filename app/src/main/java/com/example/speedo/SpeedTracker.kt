@@ -43,7 +43,26 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     private val _trip = MutableStateFlow(Trip(startMs = System.currentTimeMillis()))
     val trip: StateFlow<Trip> = _trip.asStateFlow()
 
-    private val listener = LocationListener { loc -> handle(loc) }
+    private val _gpsEnabled = MutableStateFlow(true)
+    /** False when the phone's location services for GPS are switched off. */
+    val gpsEnabled: StateFlow<Boolean> = _gpsEnabled.asStateFlow()
+
+    // onProviderEnabled/Disabled are deprecated on API 31+, but still the only callbacks for GPS state.
+    @Suppress("DEPRECATION")
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(loc: Location) = handle(loc)
+
+        override fun onProviderEnabled(provider: String) {
+            if (provider == LocationManager.GPS_PROVIDER) _gpsEnabled.value = true
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            if (provider == LocationManager.GPS_PROVIDER) {
+                _gpsEnabled.value = false
+                _speedMps.value = null
+            }
+        }
+    }
 
     private fun handle(loc: Location) {
         val fix = Fix(
@@ -76,6 +95,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     fun start() {
         if (running) return
         running = requestUpdates()
+        _gpsEnabled.value = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
     }
 
     /** Stops GPS so the phone does not keep using location in the background. */

@@ -79,6 +79,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     val intervalMs by vm.intervalMs.collectAsStateWithLifecycle()
     val speedMps by vm.tracker.speedMps.collectAsStateWithLifecycle()
     val trip by vm.tracker.trip.collectAsStateWithLifecycle()
+    val gpsEnabled by vm.tracker.gpsEnabled.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     // Ask once on first launch.
@@ -143,8 +144,10 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     unit = unit,
                     granted = granted,
                     permanentlyDenied = permanentlyDenied,
+                    gpsEnabled = gpsEnabled,
                     onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
                     onOpenAppSettings = { openAppSettings(context) },
+                    onOpenLocationSettings = { openLocationSettings(context) },
                 )
                 1 -> TripScreen(
                     trip = trip,

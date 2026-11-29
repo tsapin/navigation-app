@@ -31,8 +31,10 @@ internal fun SpeedScreen(
     unit: SpeedUnit,
     granted: Boolean,
     permanentlyDenied: Boolean = false,
+    gpsEnabled: Boolean = true,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    onOpenLocationSettings: () -> Unit = {},
 ) {
     BoxWithConstraints(
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -88,10 +90,25 @@ internal fun SpeedScreen(
                         style = TextStyle(fontSize = 16.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (!gpsEnabled) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Location is turned off. Turn it on to see your speed.",
+                            style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = onOpenLocationSettings) { Text("Open location settings") }
+                    }
                 }
             }
         }
     }
+}
+
+/** Opens the phone's location settings, where GPS is switched on or off. */
+internal fun openLocationSettings(context: Context) {
+    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
 }
 
 /** Opens this app's page in system settings (the only place to revoke or re-grant location). */
