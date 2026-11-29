@@ -17,7 +17,8 @@ data class Fix(
 
 /** Result of applying one fix to the trip. */
 data class TripUpdate(
-    val speedMps: Double,
+    /** Speed after this fix, or null when the fix carried no speed (the last known value should stay). */
+    val speedMps: Double?,
     val trip: Trip,
     /** The last accepted fix; used to measure the next step. */
     val last: Fix?,
@@ -36,8 +37,9 @@ class TripCalculator(
     private val minStepM: Double = 2.0,
 ) {
     fun apply(trip: Trip, last: Fix?, fix: Fix): TripUpdate {
-        val raw = fix.speedMps?.coerceAtLeast(0.0) ?: 0.0
-        val speed = if (raw < minMoveSpeedMps) 0.0 else raw
+        // A missing speed stays "unknown" (null). It must not be read as a stop, or the
+        // display drops to 0 for every fix that carries no speed.
+        val speed: Double? = fix.speedMps?.coerceAtLeast(0.0)?.let { if (it < minMoveSpeedMps) 0.0 else it }
 
         val accuracy = fix.accuracyM
         val accurate = accuracy == null || accuracy <= maxAccuracyM
@@ -45,7 +47,9 @@ class TripCalculator(
         var added = 0.0
         var newLast = last
         if (accurate) {
-            if (last != null && speed > 0.0) {
+            // With unknown speed, the minimum step length still filters GPS jitter.
+            val moving = speed == null || speed > 0.0
+            if (last != null && moving) {
                 val step = distanceM(last, fix)
                 if (step >= minStepM) added = step
             }
@@ -55,7 +59,7 @@ class TripCalculator(
         return TripUpdate(
             speedMps = speed,
             trip = trip.copy(
-                maxMps = maxOf(trip.maxMps, speed),
+                maxMps = maxOf(trip.maxMps, speed ?: 0.0),
                 distanceM = trip.distanceM + added,
             ),
             last = newLast,

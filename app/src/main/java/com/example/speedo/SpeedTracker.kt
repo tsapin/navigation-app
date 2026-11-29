@@ -73,7 +73,8 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         )
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last
-        _speedMps.value = update.speedMps
+        // Keep the last known speed when this fix has none, instead of showing 0.
+        update.speedMps?.let { _speedMps.value = it }
         _trip.value = update.trip
     }
 

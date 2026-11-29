@@ -1,6 +1,7 @@
 package com.example.speedo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,25 +12,25 @@ class TripCalculatorTest {
     @Test
     fun speedBelowJitterThresholdCountsAsZero() {
         val u = calc.apply(Trip(), null, base.copy(speedMps = 0.1))
-        assertEquals(0.0, u.speedMps, 0.0)
+        assertEquals(0.0, u.speedMps!!, 0.0)
     }
 
     @Test
     fun speedAboveThresholdIsKept() {
         val u = calc.apply(Trip(), null, base.copy(speedMps = 5.0))
-        assertEquals(5.0, u.speedMps, 0.0)
+        assertEquals(5.0, u.speedMps!!, 0.0)
     }
 
     @Test
     fun missingSpeedIsTreatedAsZero() {
         val u = calc.apply(Trip(), null, base.copy(speedMps = null))
-        assertEquals(0.0, u.speedMps, 0.0)
+        assertNull(u.speedMps)
     }
 
     @Test
     fun negativeSpeedIsTreatedAsZero() {
         val u = calc.apply(Trip(), null, base.copy(speedMps = -3.0))
-        assertEquals(0.0, u.speedMps, 0.0)
+        assertEquals(0.0, u.speedMps!!, 0.0)
     }
 
     @Test
