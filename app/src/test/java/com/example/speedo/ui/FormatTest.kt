@@ -1,0 +1,41 @@
+package com.example.speedo.ui
+
+import com.example.speedo.SpeedUnit
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormatTest {
+    @Test
+    fun missingSpeedShowsDashes() {
+        assertEquals("--", formatSpeed(null, SpeedUnit.KMH))
+        assertEquals("--", formatSpeed(null, SpeedUnit.MPH))
+        assertEquals("--", formatSpeed(null, SpeedUnit.KNOTS))
+    }
+
+    @Test
+    fun speedHasTwoDecimalsInEachUnit() {
+        assertEquals("47.30", formatSpeed(13.14, SpeedUnit.KMH))
+        assertEquals("29.39", formatSpeed(13.14, SpeedUnit.MPH))
+        assertEquals("25.54", formatSpeed(13.14, SpeedUnit.KNOTS))
+    }
+
+    @Test
+    fun zeroSpeedShowsZeroNotDashes() {
+        assertEquals("0.00", formatSpeed(0.0, SpeedUnit.KMH))
+    }
+
+    @Test
+    fun distanceUsesTheUnitsOwnLength() {
+        assertEquals("1.00", formatDistance(1000.0, SpeedUnit.KMH))
+        assertEquals("1.00", formatDistance(1609.344, SpeedUnit.MPH))
+        assertEquals("1.00", formatDistance(1852.0, SpeedUnit.KNOTS))
+    }
+
+    @Test
+    fun durationIsHoursMinutesSeconds() {
+        assertEquals("00:00:00", formatDuration(0L))
+        assertEquals("00:00:59", formatDuration(59_999L))
+        assertEquals("01:02:03", formatDuration(3_723_000L))
+        assertEquals("100:00:00", formatDuration(360_000_000L))
+    }
+}

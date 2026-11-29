@@ -1,0 +1,149 @@
+package com.example.speedo
+
+import android.Manifest
+import android.app.Application
+import android.location.Location
+import android.location.LocationManager
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SpeedTrackerTest {
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val lm = app.getSystemService(LocationManager::class.java)
+
+    private fun fix(speedMps: Float?, latOffset: Double = 0.0): Location =
+        Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = 52.0 + latOffset
+            longitude = 13.0
+            accuracy = 5f
+            if (speedMps != null) speed = speedMps
+            time = System.currentTimeMillis()
+            elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+        }
+
+    private fun deliver(tracker: SpeedTracker, speedMps: Float?, latOffset: Double = 0.0) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+        shadowOf(lm).simulateLocation(fix(speedMps, latOffset))
+        ShadowLooper.idleMainLooper()
+    }
+
+    private fun grant() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+    }
+
+    @Test
+    fun noSpeedBeforeAnyFix() {
+        grant()
+        val tracker = SpeedTracker(app)
+        assertNull(tracker.speedMps.value)
+    }
+
+    @Test
+    fun fixUpdatesSpeedWhileRunning() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 5f)
+        assertEquals(5.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    @Test
+    fun stopClearsSpeedAndIgnoresLaterFixes() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 5f)
+        tracker.stop()
+        assertNull(tracker.speedMps.value)
+
+        deliver(tracker, 9f, latOffset = 0.001)
+        assertNull("no updates after stop", tracker.speedMps.value)
+    }
+
+    /**
+     * Robolectric does not enforce runtime permissions, so this only checks that starting
+     * without the permission does not throw. On a real phone the platform raises
+     * SecurityException, which SpeedTracker catches.
+     */
+    @Test
+    fun startWithoutPermissionDoesNotCrash() {
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        tracker.stop()
+    }
+
+    @Test
+    fun gpsOffAtStartIsReported() {
+        grant()
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, false)
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        assertFalse(tracker.gpsEnabled.value)
+        tracker.stop()
+    }
+
+    @Test
+    fun gpsOnAtStartIsReported() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        assertTrue(tracker.gpsEnabled.value)
+        tracker.stop()
+    }
+
+    @Test
+    fun resetTripZeroesDistanceAndTopSpeed() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 20f)
+        deliver(tracker, 20f, latOffset = 0.001)
+        assertTrue(tracker.trip.value.distanceM > 0.0)
+
+        tracker.resetTrip()
+        assertEquals(0.0, tracker.trip.value.distanceM, 0.0)
+        assertEquals(0.0, tracker.trip.value.maxMps, 0.0)
+        tracker.stop()
+    }
+
+    @Test
+    fun changingIntervalWhileRunningKeepsDelivering() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        tracker.setIntervalMs(2000L)
+        deliver(tracker, 7f)
+        assertEquals(7.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    @Test
+    fun intervalIsClampedOnChange() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        // Out-of-range values must not throw; delivery continues.
+        tracker.setIntervalMs(0L)
+        tracker.setIntervalMs(999_999L)
+        deliver(tracker, 3f)
+        assertEquals(3.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+}
