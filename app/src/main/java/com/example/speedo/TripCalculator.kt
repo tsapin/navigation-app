@@ -13,6 +13,8 @@ data class Fix(
     val lon: Double,
     val speedMps: Double?,
     val accuracyM: Float?,
+    /** Time of the fix in milliseconds on the elapsed-realtime clock; 0 when unknown. */
+    val timeMs: Long = 0L,
 )
 
 /** Result of applying one fix to the trip. */
@@ -39,7 +41,12 @@ class TripCalculator(
     fun apply(trip: Trip, last: Fix?, fix: Fix): TripUpdate {
         // A missing speed stays "unknown" (null). It must not be read as a stop, or the
         // display drops to 0 for every fix that carries no speed.
-        val speed: Double? = fix.speedMps?.coerceAtLeast(0.0)?.let { if (it < minMoveSpeedMps) 0.0 else it }
+        // Readings above MAX_PLAUSIBLE_MPS are GPS errors: treat them as unknown, so they
+        // neither show nor set the top speed.
+        val speed: Double? = fix.speedMps
+            ?.takeIf { it <= MAX_PLAUSIBLE_MPS }
+            ?.coerceAtLeast(0.0)
+            ?.let { if (it < minMoveSpeedMps) 0.0 else it }
 
         val accuracy = fix.accuracyM
         val accurate = accuracy == null || accuracy <= maxAccuracyM
@@ -49,6 +56,9 @@ class TripCalculator(
         if (accurate) {
             if (last == null) {
                 newLast = fix
+            } else if (impliedSpeedMps(last, fix)?.let { it > MAX_PLAUSIBLE_MPS } == true) {
+                // The position jumped further than any car could go in that time: a GPS
+                // error. Do not count it and keep the old anchor.
             } else {
                 // Measure from the last counted position, not the last fix. At 1 fix per
                 // second a walker moves about 1.4 m per fix, so measuring fix-to-fix would
@@ -78,6 +88,16 @@ class TripCalculator(
 
     companion object {
         private const val EARTH_RADIUS_M = 6_371_000.0
+
+        /** About 250 km/h. Faster readings or position jumps are treated as GPS errors. */
+        const val MAX_PLAUSIBLE_MPS = 70.0
+
+        /** Distance over time between two fixes, or null when the times are unknown. */
+        private fun impliedSpeedMps(from: Fix, to: Fix): Double? {
+            if (from.timeMs <= 0L || to.timeMs <= from.timeMs) return null
+            val seconds = (to.timeMs - from.timeMs) / 1000.0
+            return distanceM(from, to) / seconds
+        }
 
         /** Great-circle distance in metres (haversine). */
         fun distanceM(a: Fix, b: Fix): Double {

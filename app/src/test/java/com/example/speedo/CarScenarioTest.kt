@@ -92,10 +92,30 @@ class CarScenarioTest {
         assertTrue("distance ${d.trip.distanceM}", d.trip.distanceM < 80.0)
     }
 
+    /** A reading of 95 m/s (340 km/h) is a GPS error and must not become the top speed. */
     @Test
-    fun speedSpikeIsTheTopSpeedAsReported() {
-        // Documents current behaviour: one bad reading sets the top speed.
+    fun speedSpikeDoesNotBecomeTopSpeed() {
         val d = drive(listOf(20.0, 95.0, 20.0), stepM = 20.0)
-        assertEquals(95.0, d.trip.maxMps, 0.0001)
+        assertEquals(20.0, d.trip.maxMps, 0.0001)
+    }
+
+    /** A position jump of 500 m in one second is not driving; it must not add distance. */
+    @Test
+    fun positionJumpIsNotCountedAsDistance() {
+        val first = Fix(lat = 52.0, lon = 4.0, speedMps = 20.0, accuracyM = 5f, timeMs = 10_000L)
+        val jump = Fix(lat = 52.0 + 500.0 / 111_320.0, lon = 4.0, speedMps = 20.0, accuracyM = 5f, timeMs = 11_000L)
+        val a = calc.apply(Trip(), null, first)
+        val b = calc.apply(a.trip, a.last, jump)
+        assertEquals(0.0, b.trip.distanceM, 0.0)
+    }
+
+    /** The same 500 m over 30 s is 17 m/s, plausible, so it is counted. */
+    @Test
+    fun longGapWithPlausibleSpeedIsCounted() {
+        val first = Fix(lat = 52.0, lon = 4.0, speedMps = 20.0, accuracyM = 5f, timeMs = 10_000L)
+        val later = Fix(lat = 52.0 + 500.0 / 111_320.0, lon = 4.0, speedMps = 20.0, accuracyM = 5f, timeMs = 40_000L)
+        val a = calc.apply(Trip(), null, first)
+        val b = calc.apply(a.trip, a.last, later)
+        assertEquals(500.0, b.trip.distanceM, 5.0)
     }
 }

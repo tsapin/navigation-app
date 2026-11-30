@@ -73,6 +73,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
             lon = loc.longitude,
             speedMps = if (loc.hasSpeed()) loc.speed.toDouble() else null,
             accuracyM = if (loc.hasAccuracy()) loc.accuracy else null,
+            timeMs = loc.elapsedRealtimeNanos / 1_000_000L,
         )
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last
