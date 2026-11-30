@@ -47,13 +47,19 @@ class TripCalculator(
         var added = 0.0
         var newLast = last
         if (accurate) {
-            // With unknown speed, the minimum step length still filters GPS jitter.
-            val moving = speed == null || speed > 0.0
-            if (last != null && moving) {
+            if (last == null) {
+                newLast = fix
+            } else {
+                // Measure from the last counted position, not the last fix. At 1 fix per
+                // second a walker moves about 1.4 m per fix, so measuring fix-to-fix would
+                // never reach the 2 m step and the distance would stay at 0.
+                val moving = speed == null || speed > 0.0
                 val step = distanceM(last, fix)
-                if (step >= minStepM) added = step
+                if (moving && step >= minStepM) {
+                    added = step
+                    newLast = fix
+                }
             }
-            newLast = fix
         }
 
         return TripUpdate(
