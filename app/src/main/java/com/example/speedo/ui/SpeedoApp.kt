@@ -79,6 +79,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     val keepOn by vm.keepOn.collectAsStateWithLifecycle()
     val intervalMs by vm.intervalMs.collectAsStateWithLifecycle()
     val speedMps by vm.tracker.speedMps.collectAsStateWithLifecycle()
+    val avg5sMps by vm.tracker.avg5sMps.collectAsStateWithLifecycle()
     val trip by vm.tracker.trip.collectAsStateWithLifecycle()
     val gpsEnabled by vm.tracker.gpsEnabled.collectAsStateWithLifecycle()
     val lastReading by vm.tracker.lastReading.collectAsStateWithLifecycle()
@@ -153,6 +154,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     granted = granted,
                     permanentlyDenied = permanentlyDenied,
                     gpsEnabled = gpsEnabled,
+                    avg5sMps = avg5sMps,
                     onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
                     onOpenAppSettings = { openAppSettings(context) },
                     onOpenLocationSettings = { openLocationSettings(context) },

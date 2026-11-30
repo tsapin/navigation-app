@@ -32,6 +32,7 @@ internal fun SpeedScreen(
     granted: Boolean,
     permanentlyDenied: Boolean = false,
     gpsEnabled: Boolean = true,
+    avg5sMps: Double? = null,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit = {},
@@ -83,6 +84,13 @@ internal fun SpeedScreen(
                     style = TextStyle(fontSize = 28.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (avg5sMps != null) {
+                    Text(
+                        "5 s average: ${formatSpeed(avg5sMps, unit)} ${unit.label}",
+                        style = TextStyle(fontSize = 18.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 if (speedMps == null) {
                     Text(

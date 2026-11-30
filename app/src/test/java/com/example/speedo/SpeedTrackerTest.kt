@@ -196,4 +196,107 @@ class SpeedTrackerTest {
         assertEquals(3.0, tracker.speedMps.value!!, 0.001)
         tracker.stop()
     }
+
+    private fun silence(seconds: Long) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(seconds))
+        tracker.expireStale()
+    }
+
+    private lateinit var tracker: SpeedTracker
+
+    /** 5 s average: readings 10, 20, 30, 40 at 2 s spacing; at the last one only 20-40 are in the 5 s window. */
+    @Test
+    fun fiveSecondAverageUsesReadingsInTheWindow() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 10f)
+        deliver(tracker, 20f)
+        deliver(tracker, 30f)
+        deliver(tracker, 40f)
+        assertEquals(30.0, tracker.avg5sMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    @Test
+    fun averageIsNullBeforeAnyReading() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        assertNull(tracker.avg5sMps.value)
+        tracker.stop()
+    }
+
+    /** Losing GPS: no reading for over 5 s must not leave the old speed on screen. */
+    @Test
+    fun noSpeedForFiveSecondsClearsSpeedAndAverage() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 12f)
+        silence(3)
+        assertEquals("still fresh at 3 s", 12.0, tracker.speedMps.value!!, 0.001)
+        silence(3)
+        assertNull("stale at 6 s", tracker.speedMps.value)
+        assertNull("average expires with it", tracker.avg5sMps.value)
+        tracker.stop()
+    }
+
+    /** Fixes that arrive without any speed for 5 s also count as "no speed" and clear the value. */
+    @Test
+    fun fixesWithoutSpeedForFiveSecondsClearTheOldSpeed() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 12f)
+        deliver(tracker, null)
+        deliver(tracker, null)
+        deliver(tracker, null)
+        assertNull("no speed in 6 s of fixes", tracker.speedMps.value)
+        tracker.stop()
+    }
+
+    @Test
+    fun speedFromAFreshReadingIsNotClearedByTheCheck() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 7f)
+        tracker.expireStale()
+        assertEquals(7.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    /** After a dropout, the first zero shows 0 right away, not the old speed. */
+    @Test
+    fun resumingAfterDropoutShowsNewReadingNotOldOne() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 12f)
+        silence(10)
+        assertNull(tracker.speedMps.value)
+        deliver(tracker, 3f)
+        assertEquals(3.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    @Test
+    fun stopClearsTheAverage() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 9f)
+        tracker.stop()
+        assertNull(tracker.avg5sMps.value)
+    }
+
+    @Test
+    fun expireStaleDoesNothingWhenGpsIsStopped() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.expireStale()
+        assertNull(tracker.speedMps.value)
+        assertNull(tracker.avg5sMps.value)
+    }
 }
