@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +29,12 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         const val DEFAULT_INTERVAL_MS = 1000L
         const val MIN_INTERVAL_MS = 500L
         const val MAX_INTERVAL_MS = 5000L
+        /** How long a zero reading is held after the last moving reading before showing 0. */
+        const val STOP_HOLD_MS = 3000L
     }
+
+    /** Time of the last reading above zero, on the elapsed-realtime clock. */
+    private var lastMovingAt: Long? = null
 
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val calculator = TripCalculator()
@@ -73,8 +79,18 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         )
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last
-        // Keep the last known speed when this fix has none, instead of showing 0.
-        update.speedMps?.let { _speedMps.value = it }
+        val now = SystemClock.elapsedRealtime()
+        update.speedMps?.let { reported ->
+            if (reported > 0.0) {
+                lastMovingAt = now
+                _speedMps.value = reported
+            } else {
+                // GPS sometimes reports 0 for a moment while moving. Hold the last moving
+                // speed for a short time; a real stop shows 0 once the hold has passed.
+                val moving = lastMovingAt
+                if (moving == null || now - moving >= STOP_HOLD_MS) _speedMps.value = 0.0
+            }
+        }
         _trip.value = update.trip
     }
 

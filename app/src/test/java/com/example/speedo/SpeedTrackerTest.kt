@@ -108,6 +108,21 @@ class SpeedTrackerTest {
         tracker.stop()
     }
 
+    /** Walking, the phone briefly reports 0. That must not flash to 0 on the screen. */
+    @Test
+    fun shortZeroReadingWhileMovingIsHeld() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 1.4f)
+        deliver(tracker, 0f) // 2 s after the last moving reading: still held
+        assertEquals(1.4, tracker.speedMps.value!!, 0.001)
+
+        deliver(tracker, 0f) // 4 s after the last moving reading: a real stop
+        assertEquals(0.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
     @Test
     fun resetTripZeroesDistanceAndTopSpeed() {
         grant()
