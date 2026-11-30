@@ -166,6 +166,9 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     onIntervalChange = vm::setIntervalMs,
                     lastReading = lastReading,
                     readingCount = readingCount,
+                    onExportDiagnostics = {
+                        shareDiagnostics(context, vm.tracker.diagnostics.dump())
+                    },
                 )
             }
         }

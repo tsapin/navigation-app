@@ -49,6 +49,9 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     private val _trip = MutableStateFlow(Trip(startMs = System.currentTimeMillis()))
     val trip: StateFlow<Trip> = _trip.asStateFlow()
 
+    /** Recent readings and events for the user to share when something looks wrong. */
+    val diagnostics = DiagnosticLog()
+
     private val _lastReading = MutableStateFlow<GpsReading?>(null)
     /** The most recent raw reading from the phone, for diagnostics. */
     val lastReading: StateFlow<GpsReading?> = _lastReading.asStateFlow()
@@ -67,11 +70,15 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         override fun onLocationChanged(loc: Location) = handle(loc)
 
         override fun onProviderEnabled(provider: String) {
-            if (provider == LocationManager.GPS_PROVIDER) _gpsEnabled.value = true
+            if (provider == LocationManager.GPS_PROVIDER) {
+                _gpsEnabled.value = true
+                diagnostics.add(DiagnosticLog.eventLine("location switched on"))
+            }
         }
 
         override fun onProviderDisabled(provider: String) {
             if (provider == LocationManager.GPS_PROVIDER) {
+                diagnostics.add(DiagnosticLog.eventLine("location switched off"))
                 _gpsEnabled.value = false
                 _speedMps.value = null
             }
@@ -102,6 +109,14 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
                 if (zeroStreak >= 2 || _speedMps.value == null) _speedMps.value = 0.0
             }
         }
+        diagnostics.add(
+            DiagnosticLog.readingLine(
+                reportedMps = fix.speedMps,
+                accuracyM = fix.accuracyM,
+                shownMps = _speedMps.value,
+                zeroStreak = zeroStreak,
+            )
+        )
         _trip.value = update.trip
     }
 
@@ -124,11 +139,13 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         if (running) return
         running = requestUpdates()
         _gpsEnabled.value = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        diagnostics.add(DiagnosticLog.eventLine("GPS started, location on=${_gpsEnabled.value}"))
     }
 
     /** Stops GPS so the phone does not keep using location in the background. */
     fun stop() {
         if (!running) return
+        diagnostics.add(DiagnosticLog.eventLine("GPS stopped"))
         running = false
         locationManager.removeUpdates(listener)
         _speedMps.value = null

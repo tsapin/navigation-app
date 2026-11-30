@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ internal fun SettingsScreen(
     onIntervalChange: (Long) -> Unit,
     lastReading: GpsReading? = null,
     readingCount: Int = 0,
+    onExportDiagnostics: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -114,6 +116,12 @@ internal fun SettingsScreen(
             style = TextStyle(fontSize = 14.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Text(
+            "Share a log of recent readings if something looks wrong. The log has no positions.",
+            style = TextStyle(fontSize = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onExportDiagnostics) { Text("Share diagnostics log") }
         Spacer(Modifier.weight(1f))
         Text(
             "GPS speed is approximate and is not a certified speedometer.",
