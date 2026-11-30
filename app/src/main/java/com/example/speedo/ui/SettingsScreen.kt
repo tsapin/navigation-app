@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -15,9 +19,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,8 +51,11 @@ internal fun SettingsScreen(
     onIntervalChange: (Long) -> Unit,
     lastReading: GpsReading? = null,
     readingCount: Int = 0,
-    onExportDiagnostics: () -> Unit = {},
+    diagnosticsText: String = "",
+    onCopyDiagnostics: () -> Unit = {},
 ) {
+    var showLog by rememberSaveable { mutableStateOf(false) }
+
     Column(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -117,11 +129,29 @@ internal fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            "Share a log of recent readings if something looks wrong. The log has no positions.",
+            "Copy the log, or show it here, if something looks wrong. The log has no positions.",
             style = TextStyle(fontSize = 14.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = onExportDiagnostics) { Text("Share diagnostics log") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onCopyDiagnostics) { Text("Copy diagnostics") }
+            OutlinedButton(onClick = { showLog = !showLog }) {
+                Text(if (showLog) "Hide log" else "Show log")
+            }
+        }
+        if (showLog) {
+            SelectionContainer {
+                Text(
+                    diagnosticsText,
+                    style = TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
+            }
+        }
         Spacer(Modifier.weight(1f))
         Text(
             "GPS speed is approximate and is not a certified speedometer.",

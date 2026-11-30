@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
@@ -82,6 +83,11 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     val gpsEnabled by vm.tracker.gpsEnabled.collectAsStateWithLifecycle()
     val lastReading by vm.tracker.lastReading.collectAsStateWithLifecycle()
     val readingCount by vm.tracker.readingCount.collectAsStateWithLifecycle()
+    // Rebuilt whenever a reading arrives, so the on-screen log stays current.
+    val appVersion = remember { appVersionName(context) }
+    val diagnosticsText = remember(readingCount) {
+        diagnosticsReport(vm.tracker.diagnostics.dump(), appVersion)
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     // Ask once on first launch.
@@ -166,8 +172,10 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     onIntervalChange = vm::setIntervalMs,
                     lastReading = lastReading,
                     readingCount = readingCount,
-                    onExportDiagnostics = {
-                        shareDiagnostics(context, vm.tracker.diagnostics.dump())
+                    diagnosticsText = diagnosticsText,
+                    onCopyDiagnostics = {
+                        copyToClipboard(context, diagnosticsText)
+                        Toast.makeText(context, "Diagnostics copied", Toast.LENGTH_SHORT).show()
                     },
                 )
             }
