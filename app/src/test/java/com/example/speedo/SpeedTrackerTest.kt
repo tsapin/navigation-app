@@ -282,6 +282,19 @@ class SpeedTrackerTest {
     }
 
     @Test
+    fun lastReadingTimeIsSetByEachReading() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        assertNull(tracker.lastReadingMs.value)
+        deliver(tracker, 5f)
+        val first = tracker.lastReadingMs.value!!
+        deliver(tracker, null)
+        assertTrue("time moves on with each reading", tracker.lastReadingMs.value!! >= first)
+        tracker.stop()
+    }
+
+    @Test
     fun stopClearsTheAverage() {
         grant()
         tracker = SpeedTracker(app)

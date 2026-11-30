@@ -45,6 +45,13 @@ class FormatTest {
     }
 
     @Test
+    fun clockShowsHoursMinutesSecondsInTheGivenZone() {
+        val utc = java.time.ZoneId.of("UTC")
+        assertEquals("12:04:33", formatClock(java.time.Instant.parse("2026-11-30T12:04:33Z").toEpochMilli(), utc))
+        assertEquals("00:00:01", formatClock(1_000L, utc))
+    }
+
+    @Test
     fun durationIsHoursMinutesSeconds() {
         assertEquals("00:00:00", formatDuration(0L))
         assertEquals("00:00:59", formatDuration(59_999L))

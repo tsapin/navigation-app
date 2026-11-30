@@ -33,6 +33,7 @@ internal fun SpeedScreen(
     permanentlyDenied: Boolean = false,
     gpsEnabled: Boolean = true,
     avg5sMps: Double? = null,
+    lastReadingMs: Long? = null,
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit = {},
@@ -88,6 +89,13 @@ internal fun SpeedScreen(
                     Text(
                         "5 s average: ${formatSpeed(avg5sMps, unit)} ${unit.label}",
                         style = TextStyle(fontSize = 18.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (lastReadingMs != null) {
+                    Text(
+                        "Last reading ${formatClock(lastReadingMs)}",
+                        style = TextStyle(fontSize = 16.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

@@ -62,6 +62,10 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     /** Current speed in m/s, or null when there is no GPS fix. */
     val speedMps: StateFlow<Double?> = _speedMps.asStateFlow()
 
+    private val _lastReadingMs = MutableStateFlow<Long?>(null)
+    /** Wall-clock time (epoch ms) when the most recent GPS reading arrived; null before the first. */
+    val lastReadingMs: StateFlow<Long?> = _lastReadingMs.asStateFlow()
+
     private val _avg5sMps = MutableStateFlow<Double?>(null)
     /** Average speed in m/s over the last 5 seconds of readings, or null when there are none. */
     val avg5sMps: StateFlow<Double?> = _avg5sMps.asStateFlow()
@@ -117,6 +121,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         // Raw values as the phone reported them, for the diagnostics panel. No position is kept.
         _lastReading.value = GpsReading(reportedMps = fix.speedMps, accuracyM = fix.accuracyM)
         _readingCount.value = _readingCount.value + 1
+        _lastReadingMs.value = System.currentTimeMillis()
         val gapMs = if (last != null && fix.timeMs > 0L) fix.timeMs - last!!.timeMs else null
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last

@@ -18,6 +18,11 @@ internal fun formatDuration(ms: Long): String {
     return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
 }
 
+/** Local clock time of a reading, as hh:mm:ss, from epoch milliseconds. */
+internal fun formatClock(epochMs: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =
+    java.time.Instant.ofEpochMilli(epochMs).atZone(zone).toLocalTime()
+        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US))
+
 /** One-line summary of the last GPS reading, for the diagnostics panel. */
 internal fun formatReading(reading: GpsReading?): String {
     if (reading == null) return "No reading yet"
