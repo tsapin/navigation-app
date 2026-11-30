@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.speedo.GpsReading
 import com.example.speedo.SpeedUnit
 
 /** GPS reporting rate choices, in milliseconds. Default is 1 s. */
@@ -38,6 +39,8 @@ internal fun SettingsScreen(
     onKeepOnChange: (Boolean) -> Unit,
     intervalMs: Long,
     onIntervalChange: (Long) -> Unit,
+    lastReading: GpsReading? = null,
+    readingCount: Int = 0,
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -95,6 +98,22 @@ internal fun SettingsScreen(
             }
             Switch(checked = keepOn, onCheckedChange = onKeepOnChange)
         }
+        HorizontalDivider()
+        Text(
+            "Diagnostics",
+            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            "Readings received: $readingCount",
+            style = TextStyle(fontSize = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Last reading: ${formatReading(lastReading)}",
+            style = TextStyle(fontSize = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.weight(1f))
         Text(
             "GPS speed is approximate and is not a certified speedometer.",

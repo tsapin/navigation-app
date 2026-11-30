@@ -18,6 +18,9 @@ data class Trip(
     val startMs: Long = 0L,
 )
 
+/** One raw reading as the phone reported it: speed (null if none) and accuracy. */
+data class GpsReading(val reportedMps: Double?, val accuracyM: Float?)
+
 /**
  * Reads GPS speed from the phone's GNSS receiver through the platform LocationManager.
  * No third-party or Google Play Services library is used. Only numbers are kept:
@@ -45,6 +48,14 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
 
     private val _trip = MutableStateFlow(Trip(startMs = System.currentTimeMillis()))
     val trip: StateFlow<Trip> = _trip.asStateFlow()
+
+    private val _lastReading = MutableStateFlow<GpsReading?>(null)
+    /** The most recent raw reading from the phone, for diagnostics. */
+    val lastReading: StateFlow<GpsReading?> = _lastReading.asStateFlow()
+
+    private val _readingCount = MutableStateFlow(0)
+    /** Number of readings received since the app started. */
+    val readingCount: StateFlow<Int> = _readingCount.asStateFlow()
 
     private val _gpsEnabled = MutableStateFlow(true)
     /** False when the phone's location services for GPS are switched off. */
@@ -75,6 +86,9 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
             accuracyM = if (loc.hasAccuracy()) loc.accuracy else null,
             timeMs = loc.elapsedRealtimeNanos / 1_000_000L,
         )
+        // Raw values as the phone reported them, for the diagnostics panel. No position is kept.
+        _lastReading.value = GpsReading(reportedMps = fix.speedMps, accuracyM = fix.accuracyM)
+        _readingCount.value = _readingCount.value + 1
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last
         update.speedMps?.let { reported ->

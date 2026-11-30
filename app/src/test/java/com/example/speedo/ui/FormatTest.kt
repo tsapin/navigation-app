@@ -32,6 +32,19 @@ class FormatTest {
     }
 
     @Test
+    fun readingSummaryShowsRawValuesAndNoPosition() {
+        assertEquals("No reading yet", formatReading(null))
+        assertEquals(
+            "Speed 0.00 m/s, accuracy 4.8 m",
+            formatReading(com.example.speedo.GpsReading(0.0, 4.8f)),
+        )
+        assertEquals(
+            "Speed none reported, accuracy unknown",
+            formatReading(com.example.speedo.GpsReading(null, null)),
+        )
+    }
+
+    @Test
     fun durationIsHoursMinutesSeconds() {
         assertEquals("00:00:00", formatDuration(0L))
         assertEquals("00:00:59", formatDuration(59_999L))

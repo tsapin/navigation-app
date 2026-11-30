@@ -64,6 +64,21 @@ class SpeedTrackerTest {
     }
 
     @Test
+    fun diagnosticsShowTheRawReadingAndCount() {
+        grant()
+        val tracker = SpeedTracker(app)
+        tracker.start()
+        deliver(tracker, 5f)
+        assertEquals(5.0, tracker.lastReading.value!!.reportedMps!!, 0.001)
+        assertEquals(1, tracker.readingCount.value)
+
+        deliver(tracker, null)
+        assertNull("no speed reported", tracker.lastReading.value!!.reportedMps)
+        assertEquals(2, tracker.readingCount.value)
+        tracker.stop()
+    }
+
+    @Test
     fun stopClearsSpeedAndIgnoresLaterFixes() {
         grant()
         val tracker = SpeedTracker(app)

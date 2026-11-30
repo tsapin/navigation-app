@@ -80,6 +80,8 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     val speedMps by vm.tracker.speedMps.collectAsStateWithLifecycle()
     val trip by vm.tracker.trip.collectAsStateWithLifecycle()
     val gpsEnabled by vm.tracker.gpsEnabled.collectAsStateWithLifecycle()
+    val lastReading by vm.tracker.lastReading.collectAsStateWithLifecycle()
+    val readingCount by vm.tracker.readingCount.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     // Ask once on first launch.
@@ -162,6 +164,8 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     onKeepOnChange = vm::setKeepOn,
                     intervalMs = intervalMs,
                     onIntervalChange = vm::setIntervalMs,
+                    lastReading = lastReading,
+                    readingCount = readingCount,
                 )
             }
         }
