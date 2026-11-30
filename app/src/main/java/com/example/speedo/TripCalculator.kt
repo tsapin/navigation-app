@@ -54,8 +54,12 @@ class TripCalculator(
                 // second a walker moves about 1.4 m per fix, so measuring fix-to-fix would
                 // never reach the 2 m step and the distance would stay at 0.
                 val moving = speed == null || speed > 0.0
+                // Without a reported speed, GPS wobble of a few metres looks like movement
+                // (a stopped car at a light counted hundreds of metres). Require a move of
+                // at least twice the reported accuracy in that case.
+                val threshold = if (speed == null) maxOf(minStepM, 2.0 * (fix.accuracyM ?: 0f)) else minStepM
                 val step = distanceM(last, fix)
-                if (moving && step >= minStepM) {
+                if (moving && step >= threshold) {
                     added = step
                     newLast = fix
                 }

@@ -117,11 +117,16 @@ class WalkingScenarioTest {
         walk.shown.forEach { assertNull(it) }
     }
 
+    /**
+     * Without a speed in the fix, a move must be at least twice the accuracy (about 10 m
+     * here) to count, so up to that much recent walking is not counted yet. Allow for it.
+     */
     @Test
     fun noSpeedFixesWhileWalkingStillCountDistance() {
         val walk = walk(List(60) { null }, stepM = 1.4)
         val expected = 1.4 * 59
-        assertEquals("walked distance", expected, walk.trip.distanceM, expected * 0.05)
+        assertTrue("walked distance ${walk.trip.distanceM}", walk.trip.distanceM > expected * 0.9)
+        assertTrue(walk.trip.distanceM <= expected)
     }
 
     @Test

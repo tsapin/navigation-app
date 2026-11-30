@@ -123,6 +123,26 @@ class SpeedTrackerTest {
         tracker.stop()
     }
 
+    /** Car at a 5 s GPS interval: one zero reading is a glitch, two in a row is a stop. */
+    @Test
+    fun carAtFiveSecondIntervalHoldsOneZeroAndShowsTwo() {
+        grant()
+        val tracker = SpeedTracker(app, initialIntervalMs = 5000L)
+        tracker.start()
+        deliverEvery(tracker, 5, 25f)
+        deliverEvery(tracker, 5, 0f)
+        assertEquals("single zero held", 25.0, tracker.speedMps.value!!, 0.001)
+        deliverEvery(tracker, 5, 0f)
+        assertEquals("second zero is a stop", 0.0, tracker.speedMps.value!!, 0.001)
+        tracker.stop()
+    }
+
+    private fun deliverEvery(tracker: SpeedTracker, seconds: Long, speedMps: Float) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(seconds))
+        shadowOf(lm).simulateLocation(fix(speedMps))
+        ShadowLooper.idleMainLooper()
+    }
+
     @Test
     fun resetTripZeroesDistanceAndTopSpeed() {
         grant()
