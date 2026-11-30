@@ -15,6 +15,8 @@ data class Fix(
     val accuracyM: Float?,
     /** Time of the fix in milliseconds on the elapsed-realtime clock; 0 when unknown. */
     val timeMs: Long = 0L,
+    /** The phone's own estimate of its speed error, in m/s, when it gives one. */
+    val speedAccuracyMps: Float? = null,
 )
 
 /** Result of applying one fix to the trip. */
@@ -24,6 +26,13 @@ data class TripUpdate(
     val trip: Trip,
     /** The last accepted fix; used to measure the next step. */
     val last: Fix?,
+    /**
+     * Why this fix was used or skipped: "first", "inaccurate", "jump", "still", "short" or
+     * "counted". Only for the diagnostics log.
+     */
+    val note: String = "",
+    /** Distance added to the trip by this fix, in metres. */
+    val addedM: Double = 0.0,
 )
 
 /**
@@ -53,26 +62,34 @@ class TripCalculator(
 
         var added = 0.0
         var newLast = last
-        if (accurate) {
-            if (last == null) {
-                newLast = fix
-            } else if (impliedSpeedMps(last, fix)?.let { it > MAX_PLAUSIBLE_MPS } == true) {
-                // The position jumped further than any car could go in that time: a GPS
-                // error. Do not count it and keep the old anchor.
-            } else {
-                // Measure from the last counted position, not the last fix. At 1 fix per
-                // second a walker moves about 1.4 m per fix, so measuring fix-to-fix would
-                // never reach the 2 m step and the distance would stay at 0.
-                val moving = speed == null || speed > 0.0
-                // Without a reported speed, GPS wobble of a few metres looks like movement
-                // (a stopped car at a light counted hundreds of metres). Require a move of
-                // at least twice the reported accuracy in that case.
-                val threshold = if (speed == null) maxOf(minStepM, 2.0 * (fix.accuracyM ?: 0f)) else minStepM
-                val step = distanceM(last, fix)
-                if (moving && step >= threshold) {
+        val note: String
+        if (!accurate) {
+            note = "inaccurate"
+        } else if (last == null) {
+            newLast = fix
+            note = "first"
+        } else if (impliedSpeedMps(last, fix)?.let { it > MAX_PLAUSIBLE_MPS } == true) {
+            // The position jumped further than any car could go in that time: a GPS
+            // error. Do not count it and keep the old anchor.
+            note = "jump"
+        } else {
+            // Measure from the last counted position, not the last fix. At 1 fix per
+            // second a walker moves about 1.4 m per fix, so measuring fix-to-fix would
+            // never reach the 2 m step and the distance would stay at 0.
+            val moving = speed == null || speed > 0.0
+            // Without a reported speed, GPS wobble of a few metres looks like movement
+            // (a stopped car at a light counted hundreds of metres). Require a move of
+            // at least twice the reported accuracy in that case.
+            val threshold = if (speed == null) maxOf(minStepM, 2.0 * (fix.accuracyM ?: 0f)) else minStepM
+            val step = distanceM(last, fix)
+            note = when {
+                !moving -> "still"
+                step >= threshold -> {
                     added = step
                     newLast = fix
+                    "counted"
                 }
+                else -> "short"
             }
         }
 
@@ -83,6 +100,8 @@ class TripCalculator(
                 distanceM = trip.distanceM + added,
             ),
             last = newLast,
+            note = note,
+            addedM = added,
         )
     }
 

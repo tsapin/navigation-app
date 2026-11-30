@@ -92,10 +92,12 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
             speedMps = if (loc.hasSpeed()) loc.speed.toDouble() else null,
             accuracyM = if (loc.hasAccuracy()) loc.accuracy else null,
             timeMs = loc.elapsedRealtimeNanos / 1_000_000L,
+            speedAccuracyMps = if (loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null,
         )
         // Raw values as the phone reported them, for the diagnostics panel. No position is kept.
         _lastReading.value = GpsReading(reportedMps = fix.speedMps, accuracyM = fix.accuracyM)
         _readingCount.value = _readingCount.value + 1
+        val gapMs = if (last != null && fix.timeMs > 0L) fix.timeMs - last!!.timeMs else null
         val update = calculator.apply(_trip.value, last, fix)
         last = update.last
         update.speedMps?.let { reported ->
@@ -111,10 +113,17 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         }
         diagnostics.add(
             DiagnosticLog.readingLine(
-                reportedMps = fix.speedMps,
-                accuracyM = fix.accuracyM,
-                shownMps = _speedMps.value,
-                zeroStreak = zeroStreak,
+                DiagnosticLog.ReadingEntry(
+                    reportedMps = fix.speedMps,
+                    speedAccuracyMps = fix.speedAccuracyMps,
+                    accuracyM = fix.accuracyM,
+                    gapMs = gapMs,
+                    note = update.note,
+                    addedM = update.addedM,
+                    shownMps = _speedMps.value,
+                    zeroStreak = zeroStreak,
+                    tripM = update.trip.distanceM,
+                ),
             )
         )
         _trip.value = update.trip
@@ -139,7 +148,11 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         if (running) return
         running = requestUpdates()
         _gpsEnabled.value = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-        diagnostics.add(DiagnosticLog.eventLine("GPS started, location on=${_gpsEnabled.value}"))
+        diagnostics.add(
+            DiagnosticLog.eventLine(
+                "GPS started, interval=$intervalMs ms, location on=${_gpsEnabled.value}",
+            )
+        )
     }
 
     /** Stops GPS so the phone does not keep using location in the background. */

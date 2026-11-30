@@ -9,6 +9,18 @@ import java.time.LocalTime
 class DiagnosticLogTest {
     private val t = LocalTime.of(12, 1, 5, 123_000_000)
 
+    private fun entry(
+        reported: Double? = 1.4,
+        sd: Float? = 0.3f,
+        acc: Float? = 4.8f,
+        gap: Long? = 1000L,
+        note: String = "counted",
+        added: Double = 1.4,
+        shown: Double? = 1.4,
+        zeros: Int = 0,
+        trip: Double = 12.34,
+    ) = DiagnosticLog.ReadingEntry(reported, sd, acc, gap, note, added, shown, zeros, trip)
+
     @Test
     fun keepsOnlyTheMostRecentLines() {
         val log = DiagnosticLog(capacity = 3)
@@ -18,19 +30,32 @@ class DiagnosticLogTest {
     }
 
     @Test
-    fun readingLineShowsWhatThePhoneSentAndWhatIsShown() {
-        val line = DiagnosticLog.readingLine(
-            reportedMps = 1.4, accuracyM = 4.8f, shownMps = 1.4, zeroStreak = 0, now = t,
+    fun readingLineShowsEverythingAboutTheReading() {
+        assertEquals(
+            "12:01:05.123 reading speed=1.40 m/s sd=0.30 acc=4.8 m gap=1000 ms note=counted " +
+                "added=1.40 m shown=1.40 zeros=0 trip=12.34 m",
+            DiagnosticLog.readingLine(entry(), now = t),
         )
-        assertEquals("12:01:05.123 reading reported=1.40 accuracy=4.8 shown=1.40 zeros=0", line)
     }
 
     @Test
     fun missingValuesAreMarkedAsNone() {
-        val line = DiagnosticLog.readingLine(
-            reportedMps = null, accuracyM = null, shownMps = null, zeroStreak = 2, now = t,
+        assertEquals(
+            "12:01:05.123 reading speed=none m/s sd=none acc=none m gap=none note=first " +
+                "added=0.00 m shown=-- zeros=2 trip=0.00 m",
+            DiagnosticLog.readingLine(
+                entry(reported = null, sd = null, acc = null, gap = null, note = "first",
+                    added = 0.0, shown = null, zeros = 2, trip = 0.0),
+                now = t,
+            ),
         )
-        assertEquals("12:01:05.123 reading reported=none accuracy=none shown=-- zeros=2", line)
+    }
+
+    @Test
+    fun skippedReadingsSayWhy() {
+        val line = DiagnosticLog.readingLine(entry(note = "jump", added = 0.0), now = t)
+        assertTrue(line.contains("note=jump"))
+        assertTrue(line.contains("added=0.00 m"))
     }
 
     @Test
@@ -41,8 +66,8 @@ class DiagnosticLogTest {
     @Test
     fun logNeverContainsCoordinates() {
         val log = DiagnosticLog()
-        log.add(DiagnosticLog.readingLine(1.4, 4.8f, 1.4, 0, now = t))
-        log.add(DiagnosticLog.eventLine("GPS started, location on=true", now = t))
+        log.add(DiagnosticLog.readingLine(entry(), now = t))
+        log.add(DiagnosticLog.eventLine("GPS started, interval=1000 ms, location on=true", now = t))
         assertFalse(log.dump().contains("lat", ignoreCase = true))
         assertFalse(log.dump().contains("lon", ignoreCase = true))
         assertTrue(log.dump().isNotEmpty())
