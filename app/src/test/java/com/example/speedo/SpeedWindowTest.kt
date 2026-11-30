@@ -52,4 +52,36 @@ class SpeedWindowTest {
         w.clear()
         assertNull(w.average(0L))
     }
+
+    @Test
+    fun readingsAtTheSameTimeAreAllCounted() {
+        val w = SpeedWindow()
+        w.add(1_000L, 2.0)
+        w.add(1_000L, 4.0)
+        assertEquals(3.0, w.average(1_000L)!!, 1e-9)
+    }
+
+    @Test
+    fun averageOfManyReadingsIsExact() {
+        val w = SpeedWindow()
+        for (i in 0 until 10) w.add(i * 500L, i.toDouble())
+        // Readings at 0..4.5 s are all within 5 s of 4.5 s: values 0..9, average 4.5.
+        assertEquals(4.5, w.average(4_500L)!!, 1e-9)
+    }
+
+    @Test
+    fun customWindowLengthIsRespected() {
+        val w = SpeedWindow(windowMs = 1_000L)
+        w.add(0L, 10.0)
+        w.add(1_500L, 20.0)
+        assertEquals(20.0, w.average(1_500L)!!, 1e-9)
+    }
+
+    @Test
+    fun averageDropsToNullOnceAllReadingsAgeOut() {
+        val w = SpeedWindow()
+        w.add(0L, 7.0)
+        assertEquals(7.0, w.average(5_000L)!!, 1e-9)
+        assertNull(w.average(10_000L))
+    }
 }

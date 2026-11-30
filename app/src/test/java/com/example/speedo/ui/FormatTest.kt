@@ -52,6 +52,13 @@ class FormatTest {
     }
 
     @Test
+    fun clockAtMidnightAndLastSecondOfDay() {
+        val utc = java.time.ZoneId.of("UTC")
+        assertEquals("00:00:00", formatClock(0L, utc))
+        assertEquals("23:59:59", formatClock(86_399_000L, utc))
+    }
+
+    @Test
     fun durationIsHoursMinutesSeconds() {
         assertEquals("00:00:00", formatDuration(0L))
         assertEquals("00:00:59", formatDuration(59_999L))
