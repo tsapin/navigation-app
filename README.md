@@ -14,7 +14,8 @@ A simple Android app that shows your phone's current speed in large numbers, usi
 
 - Asks only for **precise location**, used to read speed from the GPS satellites.
 - Two normal (install-time) permissions, **foreground service** and **foreground service location**, let GPS keep running while the screen is locked. No background-location permission.
-- While the app is closed, GPS stops. Closing with the X button or swiping the app away stops the location service.
+- GPS keeps running after the app is closed, so speed is ready when you reopen it. Settings > Location > Stop GPS turns it off.
+- If location is off when the app opens, the app asks you to turn it on.
 - **No internet permission.** The app cannot send data anywhere.
 - Stores only the chosen settings on the phone. No positions, routes or trip history are saved.
 - No Google Play Services or third-party location libraries.
