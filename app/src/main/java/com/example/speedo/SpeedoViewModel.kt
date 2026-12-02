@@ -53,7 +53,6 @@ class SpeedoViewModel(application: Application) : AndroidViewModel(application) 
 
     fun resetTrip() = tracker.resetTrip()
 
-    override fun onCleared() {
-        stopGps()
-    }
+    // Closing the app does not stop GPS: the location service keeps it on until the user
+    // stops it in Settings, so the speed is ready when the app is opened again.
 }

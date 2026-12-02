@@ -121,14 +121,27 @@ class ScreenStateTest {
 
     /** Closing the app stops GPS, so nothing keeps running afterwards. */
     @Test
-    fun closingTheAppStopsGps() {
+    fun closingTheAppKeepsGpsRunning() {
+        grant()
+        val vm = SpeedoViewModel(app)
+        launch(vm)
+        deliver(52.0, 8f)
+        compose.activityRule.scenario.close()
+        compose.waitForIdle()
+        deliver(52.0001, 9f)
+        assertEquals("speed still updates after the app is closed", 9.0, vm.tracker.speedMps.value!!, 0.001)
+    }
+
+    /** Stop GPS in Settings is the only way to turn it off from the app. */
+    @Test
+    fun stopGpsTurnsItOffAfterClosing() {
         grant()
         val vm = SpeedoViewModel(app)
         launch(vm)
         deliver(52.0, 8f)
         vm.stopGps()
         deliver(52.0001, 9f)
-        assertNull("no speed after the app is closed", vm.tracker.speedMps.value)
+        assertNull("no speed once GPS is stopped", vm.tracker.speedMps.value)
     }
 
     @Test

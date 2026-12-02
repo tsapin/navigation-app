@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +93,25 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
         diagnosticsReport(vm.tracker.diagnostics.dump(), appVersion)
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Shown when the app opens and location is switched off.
+    var showGpsPrompt by remember { mutableStateOf(false) }
+
+    if (showGpsPrompt) {
+        AlertDialog(
+            onDismissRequest = { showGpsPrompt = false },
+            title = { Text("Turn on GPS?") },
+            text = { Text("Speedometer needs GPS to measure speed. Turn on location to see your speed.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showGpsPrompt = false
+                    openLocationSettings(context)
+                }) { Text("Open location settings") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGpsPrompt = false }) { Text("Not now") }
+            },
+        )
+    }
 
     // Ask once on first launch.
     LaunchedEffect(Unit) {
@@ -102,7 +123,10 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
     DisposableEffect(granted, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> if (granted) vm.startGps()
+                Lifecycle.Event.ON_START -> if (granted) {
+                    vm.startGps()
+                    showGpsPrompt = !vm.tracker.gpsEnabled.value
+                }
                 Lifecycle.Event.ON_RESUME -> granted = hasLocationPermission(context)
                 else -> Unit
             }
@@ -110,6 +134,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
         lifecycleOwner.lifecycle.addObserver(observer)
         if (granted && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             vm.startGps()
+            showGpsPrompt = !vm.tracker.gpsEnabled.value
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -176,6 +201,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     lastReading = lastReading,
                     readingCount = readingCount,
                     diagnosticsText = diagnosticsText,
+                    onStopGps = vm::stopGps,
                     onCopyDiagnostics = {
                         copyToClipboard(context, diagnosticsText)
                         Toast.makeText(context, "Diagnostics copied", Toast.LENGTH_SHORT).show()

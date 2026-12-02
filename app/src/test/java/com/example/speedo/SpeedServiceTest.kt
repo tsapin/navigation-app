@@ -8,6 +8,7 @@ import android.location.LocationManager
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -77,12 +78,14 @@ class SpeedServiceTest {
     }
 
     @Test
-    fun swipingTheAppAwayStopsTheService() {
+    fun swipingTheAppAwayKeepsTheServiceAndGps() {
         grant()
         val controller = Robolectric.buildService(SpeedService::class.java).create()
         controller.startCommand(0, 1)
         controller.get().onTaskRemoved(null)
-        assertTrue("service stops itself when the app is swiped away", shadowOf(controller.get()).isStoppedBySelf)
+        assertFalse("service does not stop itself", shadowOf(controller.get()).isStoppedBySelf)
+        deliver(6f)
+        assertEquals("GPS still running after the app is swiped away", 6.0, tracker.speedMps.value!!, 0.001)
         controller.destroy()
     }
 

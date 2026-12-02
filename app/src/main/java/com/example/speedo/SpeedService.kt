@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
 /**
  * Keeps GPS running while the screen is locked or the app is in the background.
  * It is a foreground service of type location, so Android allows it without the
- * background-location permission. It stops when the app is closed, or when the
- * user swipes the app away from recents. Only the speed numbers are kept.
+ * background-location permission. It keeps running after the app is closed, until the
+ * user stops it in Settings. Only the speed numbers are kept.
  */
 class SpeedService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -32,11 +32,6 @@ class SpeedService : Service() {
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         (application as SpeedoApplication).tracker.start()
         return START_NOT_STICKY
-    }
-
-    /** The app was swiped away from recents: nothing is showing, so stop measuring. */
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        stopSelf()
     }
 
     override fun onDestroy() {

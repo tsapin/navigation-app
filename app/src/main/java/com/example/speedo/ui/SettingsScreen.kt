@@ -53,11 +53,13 @@ internal fun SettingsScreen(
     readingCount: Int = 0,
     diagnosticsText: String = "",
     onCopyDiagnostics: () -> Unit = {},
+    onStopGps: () -> Unit = {},
 ) {
     var showLog by rememberSaveable { mutableStateOf(false) }
 
     Column(
-        Modifier.fillMaxSize().padding(20.dp),
+        // Scrolls so the lower sections (Stop GPS, diagnostics) stay reachable on small screens.
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -112,6 +114,18 @@ internal fun SettingsScreen(
             }
             Switch(checked = keepOn, onCheckedChange = onKeepOnChange)
         }
+        HorizontalDivider()
+        Text(
+            "Location",
+            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            "GPS keeps running after the app is closed, so speed is ready when you open it again.",
+            style = TextStyle(fontSize = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onStopGps) { Text("Stop GPS") }
         HorizontalDivider()
         Text(
             "Diagnostics",
