@@ -13,6 +13,8 @@ A simple Android app that shows your phone's current speed in large numbers, usi
 ## Privacy and permissions
 
 - Asks only for **precise location**, used to read speed from the GPS satellites.
+- Two normal (install-time) permissions, **foreground service** and **foreground service location**, let GPS keep running while the screen is locked. No background-location permission.
+- While the app is closed, GPS stops. Closing with the X button or swiping the app away stops the location service.
 - **No internet permission.** The app cannot send data anywhere.
 - Stores only the chosen settings on the phone. No positions, routes or trip history are saved.
 - No Google Play Services or third-party location libraries.
@@ -39,7 +41,7 @@ The debug APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
 - **Unit tests** cover the trip maths and unit conversions.
 - **Compose UI tests** run on the JVM with Robolectric; no phone or emulator needed.
 - **Manifest security check** fails the build if the merged manifest gains a permission
-  other than precise location, a forbidden permission (such as INTERNET), or an exported
+  other than precise location and the two foreground-service permissions, a forbidden permission (such as INTERNET), or an exported
   component other than the launcher. It runs as part of `check`.
 - **Lint** runs on the debug build.
 

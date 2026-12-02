@@ -93,6 +93,10 @@ tasks.matching { it.name == "testReleaseUnitTest" }.configureEach { enabled = fa
 /** Permissions the app is allowed to request, after library manifests are merged. */
 val allowedPermissions = setOf(
     "android.permission.ACCESS_FINE_LOCATION",
+    // Lets the location service keep running while the screen is locked. These are normal
+    // (install-time) permissions. Background location is still forbidden below.
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
     // Added automatically by AGP to protect the app's own dynamic receivers.
     "com.example.speedo.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 )

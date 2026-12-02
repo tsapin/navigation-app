@@ -88,9 +88,9 @@ class ScreenStateTest {
         assertTrue("turning it back on restores the flag", keepOnFlagSet())
     }
 
-    /** Lock: the activity stops, GPS stops, and the screen shows no stale speed. */
+    /** Lock: the location service keeps GPS on, so the speed keeps updating while locked. */
     @Test
-    fun lockingStopsGpsAndClearsSpeedEvenWithKeepOn() {
+    fun lockingKeepsGpsRunningAndSpeedUpdating() {
         grant()
         val vm = SpeedoViewModel(app)
         launch(vm)
@@ -99,34 +99,36 @@ class ScreenStateTest {
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.waitForIdle()
-        assertNull("speed cleared on lock", vm.tracker.speedMps.value)
-        assertNull("5 s average cleared on lock", vm.tracker.avg5sMps.value)
+        deliver(52.0001, 9f)
+        assertEquals("speed still updates while locked", 9.0, vm.tracker.speedMps.value!!, 0.001)
     }
 
-    /** Unlock: GPS restarts; the first reading after unlock sets a new anchor, not a jump. */
+    /** Distance driven while locked is counted, because GPS never stopped. */
     @Test
-    fun unlockingRestartsGpsAndTheLockedGapIsNotCountedAsDistance() {
+    fun distanceWhileLockedIsCounted() {
         grant()
         val vm = SpeedoViewModel(app)
         launch(vm)
         deliver(52.0000, 5.5f)
         deliver(52.0001, 5.5f)
-        deliver(52.0002, 5.5f)
         val before = vm.tracker.trip.value.distanceM
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.waitForIdle()
-        // Ten minutes pass while locked; the car moves, but no fixes are received.
-        ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
-
-        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitForIdle()
-        deliver(52.0003, 5.5f) // first fix after unlock: sets the anchor only
-        assertEquals("no distance for the locked gap", before, vm.tracker.trip.value.distanceM, 0.01)
-
-        deliver(52.0004, 5.5f) // next fix: one step of about 11.1 m
+        deliver(52.0002, 5.5f) // one step of about 11.1 m while locked
         assertEquals(before + 11.12, vm.tracker.trip.value.distanceM, 0.5)
-        assertEquals(5.5, vm.tracker.speedMps.value!!, 0.001)
+    }
+
+    /** Closing the app stops GPS, so nothing keeps running afterwards. */
+    @Test
+    fun closingTheAppStopsGps() {
+        grant()
+        val vm = SpeedoViewModel(app)
+        launch(vm)
+        deliver(52.0, 8f)
+        vm.stopGps()
+        deliver(52.0001, 9f)
+        assertNull("no speed after the app is closed", vm.tracker.speedMps.value)
     }
 
     @Test

@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 class SpeedoViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = AppPrefs(application)
 
-    val tracker = SpeedTracker(application, prefs.gpsIntervalMs())
+    /** The process-wide tracker, shared with [SpeedService]. */
+    val tracker: SpeedTracker = (application as SpeedoApplication).tracker
 
     private val _unit = MutableStateFlow(prefs.unit())
     val unit: StateFlow<SpeedUnit> = _unit.asStateFlow()
@@ -41,13 +42,18 @@ class SpeedoViewModel(application: Application) : AndroidViewModel(application) 
         tracker.setIntervalMs(stored)
     }
 
-    fun startGps() = tracker.start()
+    /** Starts GPS and the location service, which keeps GPS on while the screen is locked. */
+    fun startGps() {
+        tracker.start()
+        SpeedService.start(getApplication())
+    }
 
-    fun stopGps() = tracker.stop()
+    /** Stops GPS and the location service. Called when the app is closed, not when it is hidden. */
+    fun stopGps() = SpeedService.stop(getApplication())
 
     fun resetTrip() = tracker.resetTrip()
 
     override fun onCleared() {
-        tracker.stop()
+        stopGps()
     }
 }

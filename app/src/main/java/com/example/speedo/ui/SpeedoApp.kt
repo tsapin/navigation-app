@@ -97,12 +97,12 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
         if (!granted) permissionLauncher.launch(LOCATION_PERMISSIONS)
     }
 
-    // GPS runs only while the app is visible; it stops when hidden or closed.
+    // GPS starts when the app is shown. It keeps running when the screen locks or the app is
+    // hidden (through the location service); it stops only when the app is closed.
     DisposableEffect(granted, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (granted) vm.startGps()
-                Lifecycle.Event.ON_STOP -> vm.stopGps()
                 Lifecycle.Event.ON_RESUME -> granted = hasLocationPermission(context)
                 else -> Unit
             }
@@ -113,7 +113,6 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            vm.stopGps()
         }
     }
 

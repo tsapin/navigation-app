@@ -57,8 +57,9 @@ class LifecycleAndLocationTest {
         shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
     }
 
+    /** Hidden (screen locked or another app open): GPS keeps running through the location service. */
     @Test
-    fun gpsStopsWhenTheAppIsHiddenAndResumesWhenShown() {
+    fun gpsKeepsRunningWhenTheAppIsHiddenAndShownAgain() {
         grant()
         val vm = SpeedoViewModel(app)
         compose.setContent {
@@ -69,18 +70,16 @@ class LifecycleAndLocationTest {
         deliver(5f)
         assertEquals(5.0, vm.tracker.speedMps.value!!, 0.001)
 
-        // Hidden: GPS stops, so a fix that arrives now is not received.
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.waitForIdle()
         deliver(9f)
-        // Stopping GPS clears the speed to "--", and the hidden app receives no fix.
-        assertNull("no speed while hidden", vm.tracker.speedMps.value)
+        assertEquals("speed keeps updating while hidden", 9.0, vm.tracker.speedMps.value!!, 0.001)
 
-        // Shown again: GPS restarts and the next fix is used.
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
         deliver(7f)
         assertEquals(7.0, vm.tracker.speedMps.value!!, 0.001)
+        vm.stopGps()
     }
 
     @Test

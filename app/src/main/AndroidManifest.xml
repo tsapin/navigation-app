@@ -8,10 +8,14 @@
         location the app needs, and asking for less is the point.
     -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Keeps GPS running while the screen is locked, via a foreground service. Normal permissions. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
+        android:name=".SpeedoApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
@@ -28,6 +32,12 @@
             android:name="androidx.profileinstaller.ProfileInstallReceiver"
             tools:node="remove"
             tools:ignore="MissingClass" />
+
+        <!-- Location service. Not exported: only this app can start it. -->
+        <service
+            android:name=".SpeedService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <activity
             android:name=".MainActivity"
