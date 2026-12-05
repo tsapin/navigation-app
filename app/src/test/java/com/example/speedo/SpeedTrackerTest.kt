@@ -312,4 +312,22 @@ class SpeedTrackerTest {
         assertNull(tracker.speedMps.value)
         assertNull(tracker.avg5sMps.value)
     }
+
+    /** The log gets a heartbeat every 30 s while GPS runs, so a silent phone shows up in the log. */
+    @Test
+    fun heartbeatIsLoggedEvery30SecondsWhileGpsRuns() {
+        grant()
+        tracker = SpeedTracker(app)
+        tracker.start()
+        ShadowLooper.idleMainLooper()
+        deliver(tracker, 5f)
+        fun beats() = tracker.diagnostics.dump().lines().count { "heartbeat" in it }
+        val atStart = beats()
+        // Each 30 s window adds exactly one heartbeat (the one-second check runs inside it).
+        ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.SECONDS)
+        assertEquals("one heartbeat per 30 s", atStart + 1, beats())
+        ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.SECONDS)
+        assertEquals("heartbeat keeps coming", atStart + 2, beats())
+        tracker.stop()
+    }
 }

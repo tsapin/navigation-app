@@ -36,6 +36,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
         /** With no reading for this long, the speed is no longer current and is cleared. */
         const val STALE_MS = 5000L
         private const val CHECK_EVERY_MS = 1000L
+        const val HEARTBEAT_EVERY_MS = 30_000L
     }
 
     /** Number of zero readings in a row. */
@@ -45,12 +46,27 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     /** Receipt time (elapsed realtime, ms) of the last reading that carried a speed; 0 if none. */
     private var lastSpeedAtMs = 0L
     private val handler = Handler(Looper.getMainLooper())
+    private var lastHeartbeatMs = 0L
     private val staleCheck = object : Runnable {
         override fun run() {
             expireStale()
+            heartbeat()
             if (running) handler.postDelayed(this, CHECK_EVERY_MS)
         }
     }
+
+    /** Every 30 s while GPS runs: shows whether readings are still arriving, even in the background. */
+    private fun heartbeat(nowMs: Long = SystemClock.elapsedRealtime()) {
+        if (!running || nowMs - lastHeartbeatMs < HEARTBEAT_EVERY_MS) return
+        lastHeartbeatMs = nowMs
+        val ageS = if (lastSpeedAtMs == 0L) "none" else "${(nowMs - lastSpeedAtMs) / 1000} s"
+        diagnostics.add(
+            DiagnosticLog.eventLine("heartbeat, readings=${_readingCount.value}, last speed reading $ageS ago")
+        )
+    }
+
+    /** Adds a line to the diagnostics log, for app events such as the app being hidden or shown. */
+    fun logEvent(event: String) = diagnostics.add(DiagnosticLog.eventLine(event))
 
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val calculator = TripCalculator()
@@ -176,6 +192,7 @@ class SpeedTracker(context: Context, initialIntervalMs: Long = DEFAULT_INTERVAL_
     fun start() {
         if (running) return
         running = requestUpdates()
+        lastHeartbeatMs = 0L
         _gpsEnabled.value = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
         diagnostics.add(
             DiagnosticLog.eventLine(

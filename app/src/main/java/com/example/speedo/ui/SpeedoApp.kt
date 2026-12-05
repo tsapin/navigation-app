@@ -124,9 +124,11 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (granted) {
+                    vm.tracker.logEvent("app shown")
                     vm.startGps()
                     showGpsPrompt = !vm.tracker.gpsEnabled.value
                 }
+                Lifecycle.Event.ON_STOP -> vm.tracker.logEvent("app hidden")
                 Lifecycle.Event.ON_RESUME -> granted = hasLocationPermission(context)
                 else -> Unit
             }
