@@ -186,6 +186,10 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
                     onOpenAppSettings = { openAppSettings(context) },
                     onOpenLocationSettings = { openLocationSettings(context) },
+                    onCopyDiagnostics = {
+                        copyToClipboard(context, diagnosticsText)
+                        Toast.makeText(context, "Diagnostics copied", Toast.LENGTH_SHORT).show()
+                    },
                 )
                 1 -> TripScreen(
                     trip = trip,

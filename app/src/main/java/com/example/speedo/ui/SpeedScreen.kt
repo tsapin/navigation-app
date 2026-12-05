@@ -37,6 +37,7 @@ internal fun SpeedScreen(
     onRequestPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit = {},
+    onCopyDiagnostics: () -> Unit = {},
 ) {
     BoxWithConstraints(
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -117,6 +118,9 @@ internal fun SpeedScreen(
                         Button(onClick = onOpenLocationSettings) { Text("Open location settings") }
                     }
                 }
+                Spacer(Modifier.height(24.dp))
+                // For reporting a problem: copies the diagnostics log to the clipboard.
+                TextButton(onClick = onCopyDiagnostics) { Text("Copy diagnostics") }
             }
         }
     }

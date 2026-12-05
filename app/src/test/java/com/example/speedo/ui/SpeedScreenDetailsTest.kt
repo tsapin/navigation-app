@@ -27,6 +27,7 @@ class SpeedScreenDetailsTest {
         lastReadingMs: Long? = null,
         gpsEnabled: Boolean = true,
         onOpenLocationSettings: () -> Unit = {},
+        onCopyDiagnostics: () -> Unit = {},
     ) {
         compose.setContent {
             SpeedoTheme {
@@ -39,6 +40,7 @@ class SpeedScreenDetailsTest {
                     lastReadingMs = lastReadingMs,
                     onRequestPermission = {},
                     onOpenAppSettings = {},
+                    onCopyDiagnostics = onCopyDiagnostics,
                     onOpenLocationSettings = onOpenLocationSettings,
                 )
             }
@@ -98,5 +100,14 @@ class SpeedScreenDetailsTest {
     fun locationOnWithoutSpeedDoesNotOfferSettings() {
         show(speedMps = null, gpsEnabled = true)
         compose.onAllNodesWithText("Open location settings").assertCountEquals(0)
+    }
+
+    /** The home screen has a Copy diagnostics button, so a problem can be reported in two taps. */
+    @Test
+    fun homeScreenHasCopyDiagnosticsButton() {
+        var copied = 0
+        show(speedMps = 5.0, onCopyDiagnostics = { copied++ })
+        compose.onNodeWithText("Copy diagnostics").performClick()
+        org.junit.Assert.assertEquals(1, copied)
     }
 }
