@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import java.io.File
+import java.time.LocalDate
 import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
@@ -7,6 +8,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Version shown in the app: 1.0, the git commit it was built from, and the build date,
+// so a phone can be matched to a commit. Falls back to "no git" outside a git checkout.
+val buildCommit: String = try {
+    val process = ProcessBuilder("git", "rev-parse", "--short", "HEAD")
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .start()
+    process.inputStream.bufferedReader().readText().trim().ifEmpty { "no git" }
+} catch (_: Exception) {
+    "no git"
+}
+val buildDate: String = LocalDate.now().toString()
 
 android {
     namespace = "com.example.speedo"
@@ -18,7 +32,7 @@ android {
         minSdk = 31
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0 ($buildCommit, $buildDate)"
     }
 
     buildFeatures {

@@ -54,6 +54,7 @@ internal fun SettingsScreen(
     diagnosticsText: String = "",
     onCopyDiagnostics: () -> Unit = {},
     onStopGps: () -> Unit = {},
+    appVersion: String = "",
 ) {
     var showLog by rememberSaveable { mutableStateOf(false) }
 
@@ -131,6 +132,11 @@ internal fun SettingsScreen(
             "Diagnostics",
             style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            "Version: $appVersion",
+            style = TextStyle(fontSize = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             "Readings received: $readingCount",

@@ -208,6 +208,7 @@ internal fun SpeedoApp(onClose: () -> Unit, vm: SpeedoViewModel = viewModel()) {
                     readingCount = readingCount,
                     diagnosticsText = diagnosticsText,
                     onStopGps = vm::stopGps,
+                    appVersion = appVersion,
                     onCopyDiagnostics = {
                         copyToClipboard(context, diagnosticsText)
                         Toast.makeText(context, "Diagnostics copied", Toast.LENGTH_SHORT).show()
