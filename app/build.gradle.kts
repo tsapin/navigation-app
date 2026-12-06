@@ -21,6 +21,17 @@ val buildCommit: String = try {
     "no git"
 }
 val buildDate: String = LocalDate.now().toString()
+// Number of commits on the branch. It goes up with every commit, so each build has a
+// higher version. Falls back to 1 outside a git checkout.
+val commitCount: Int = try {
+    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD")
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .start()
+    process.inputStream.bufferedReader().readText().trim().toIntOrNull() ?: 1
+} catch (_: Exception) {
+    1
+}
 
 android {
     namespace = "com.example.speedo"
@@ -31,8 +42,8 @@ android {
         // Galaxy S22 series ships with Android 12 (API 31) or newer.
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0 ($buildCommit, $buildDate)"
+        versionCode = commitCount
+        versionName = "1.0.$commitCount ($buildCommit, $buildDate)"
     }
 
     buildFeatures {
